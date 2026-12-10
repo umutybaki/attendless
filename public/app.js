@@ -73,11 +73,11 @@ let armTimer = 0, lostAt = 0, typed = -1
 let stats = null
 // Events already sent for the current room, and whether a failed join was reported this page.
 let reported = new Set(), joinFailed = false
-// Aptabase's free plan counts events, so most are sent at most once per room.
-const once = (name, props, options) => {
+// Most events are sent at most once per room, so the counts are rooms, not clicks.
+const once = (name, props) => {
   if (reported.has(name)) return
   reported.add(name)
-  track(name, props, options)
+  track(name, props)
 }
 
 // Reloading keeps you in your room; closing the tab forgets it.
@@ -526,7 +526,7 @@ function summarize(how) {
   if (state.role !== 'camera' || !stats) return
   const props = { how, minutes: Math.round((Date.now() - stats.created) / 60000), links: stats.links, peak_viewers: stats.peak }
   if (stats.firstLink >= 0) props.first_link_seconds = stats.firstLink
-  once('room_closed', props, { closing: how === 'close' })
+  once('room_closed', props)
 }
 
 // how: 'end' (the End button), 'leave' (the close button), 'ended' (the server closed the room).

@@ -293,16 +293,18 @@ test('a camera permission result from a previous room cannot publish into the ne
   await expect.poll(() => sockets[1].last('live')).toEqual({ type: 'live', epoch: '', paused: false })
 })
 
-const aptabaseKey = 'A-EU-0000000000'
+// A stand-in for Umami's tracker at /_a/s.js: it records each window.umami.track call. The real tracker sends
+// them to /_a/api/send, which the Worker forwards (tests/analytics.test.js, @frakta/analytics-proxy).
 async function collectEvents(page) {
   const events = []
-  await page.route('https://eu.aptabase.com/**', async (route) => {
-    events.push({ key: route.request().headers()['app-key'], ...route.request().postDataJSON() })
-    await route.fulfill({ status: 200, body: '' })
-  })
+  await page.exposeBinding('recordEvent', (_source, event) => events.push(event))
+  await page.route('**/_a/s.js', (route) => route.fulfill({
+    contentType: 'text/javascript',
+    body: 'window.umami = { track: (name, data) => window.recordEvent({ name, data }) }',
+  }))
   return events
 }
-const names = (events) => events.map((event) => event.eventName)
+const names = (events) => events.map((event) => event.name)
 
 test('analytics send one event per milestone per room, without codes, tokens or links', async ({ context }) => {
   const camera = await context.newPage()
@@ -310,7 +312,7 @@ test('analytics send one event per milestone per room, without codes, tokens or 
   await setup(camera, {
     post: (path) => (path === '/api/rooms' ? [200, { code: '482913', token: 'h'.repeat(64) }] : null),
     socket: host(),
-  }, { aptabaseKey })
+  })
   await camera.goto('/?demo')
   await camera.getByRole('button', { name: 'New room' }).click()
   await camera.locator('#invite-copy').click()
@@ -328,7 +330,7 @@ test('analytics send one event per milestone per room, without codes, tokens or 
     socket: (line, message) => {
       if (message.type === 'hello') line.send({ type: 'welcome', role: 'viewer', state: { live: true, paused: false, viewers: 3, epoch: 'e1' }, iceServers: turn })
     },
-  }, { aptabaseKey })
+  })
   await viewer.goto('/')
   await typeCode(viewer, '000000')
   await typeCode(viewer, '000001')
@@ -345,14 +347,25 @@ test('analytics send one event per milestone per room, without codes, tokens or 
   expect(names(cameraEvents)).toEqual(['room_created', 'invite_shared', 'room_closed'])
   // A second typo, a second copy and a reload send nothing more.
   expect(names(viewerEvents)).toEqual(['join_failed', 'room_joined', 'link_opened'])
-  const all = [...cameraEvents, ...viewerEvents]
-  expect(all.every((event) => event.key === aptabaseKey && event.systemProps.isDebug === true)).toBe(true)
-  expect(new Set(all.map((event) => event.sessionId)).size).toBe(2)
-  expect(cameraEvents[0].props).toEqual({ lang: 'en' })
-  expect(cameraEvents[2].props).toEqual({ how: 'end', minutes: 0, links: expect.any(Number), peak_viewers: expect.any(Number), first_link_seconds: expect.any(Number) })
-  expect(viewerEvents[0].props).toEqual({ via: 'code', reason: 'not_found' })
-  expect(viewerEvents[1].props).toEqual({ via: 'code', lang: 'en' })
-  const sent = JSON.stringify(all)
+  // The camera page ran with ?demo: its events are marked, the viewer's are not.
+  expect(cameraEvents.every((event) => event.data.demo === true)).toBe(true)
+  expect(viewerEvents.every((event) => !('demo' in event.data))).toBe(true)
+  expect(cameraEvents[0].data).toEqual({ lang: 'en', demo: true })
+  expect(cameraEvents[2].data).toEqual({ how: 'end', minutes: 0, links: expect.any(Number), peak_viewers: expect.any(Number), first_link_seconds: expect.any(Number), demo: true })
+  expect(viewerEvents[0].data).toEqual({ via: 'code', reason: 'not_found' })
+  expect(viewerEvents[1].data).toEqual({ via: 'code', lang: 'en' })
+  const sent = JSON.stringify([...cameraEvents, ...viewerEvents])
   for (const secret of ['482913', '482 913', 'h'.repeat(64), 'v'.repeat(64), 'forms.example.com', 'ABC123', '/r/'])
     expect(sent).not.toContain(secret)
+})
+
+test('without a tracker, the app works and sends nothing', async ({ page }) => {
+  // The local server answers /_a/s.js as the Worker does without the analytics secret: an empty script.
+  await setup(page, { post: (path) => (path === '/api/rooms' ? [200, { code: '482913', token: 'h'.repeat(64) }] : null), socket: host() })
+  const script = page.waitForResponse((response) => new URL(response.url()).pathname === '/_a/s.js')
+  await page.goto('/?demo')
+  expect((await script).status()).toBe(200)
+  await page.getByRole('button', { name: 'New room' }).click()
+  await expect(page.locator('#invite-copy')).toBeVisible()
+  expect(await page.evaluate(() => typeof window.umami)).toBe('undefined')
 })

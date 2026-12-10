@@ -139,3 +139,14 @@ test('the real Worker caps viewers at ten and lets a reconnect reclaim its seat'
     for (const viewer of viewers) viewer.ws.close()
   }
 })
+
+test('without the analytics secret, the real Worker serves an empty tracker and refuses events', async ({ page }) => {
+  const script = page.waitForResponse((response) => new URL(response.url()).pathname === '/_a/s.js')
+  await page.goto(`${base}/`)
+  const response = await script
+  expect(response.status()).toBe(200)
+  expect(response.headers()['content-type']).toBe('text/javascript; charset=utf-8')
+  expect(await response.text()).toBe('')
+  const event = await fetch(`${base}/_a/api/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+  expect(event.status).toBe(404)
+})
