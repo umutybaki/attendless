@@ -11,7 +11,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.59.1 cannot install its browsers on Ubuntu 26.04 (ubuntu-latest since December 2026), and
+    # Playwright 1.65.1, which can, fails the WebKit scanner test (camera.spec.js). Pinned until that is fixed.
+    runs-on: ubuntu-24.04
     env:
       WRANGLER_SEND_METRICS: 'false'
     steps:

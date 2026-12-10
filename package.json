@@ -21,7 +21,7 @@
     "qrcode-generator": "1.4.4"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.59.1",
     "wrangler": "4.156.0"
   }
 }
