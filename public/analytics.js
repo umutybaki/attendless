@@ -1,24 +1,10 @@
-const key = window.ATTENDLESS_CONFIG?.aptabaseKey || ''
-const debug = new URLSearchParams(location.search).has('demo') || ['localhost', '127.0.0.1'].includes(location.hostname)
-const endpoint = 'https://eu.aptabase.com/api/v0/event'
-const idle = 3600_000
-let session = '', lastAt = 0
+// Custom events go to Umami with the page views, through this site's Worker (/_a/*). The tracker tag in index.html
+// defines window.umami; where it is missing (a local server, a blocker, a Worker with no analytics secret), nothing
+// is sent. Events carry only the properties given here: never room codes, tokens or links.
+const demo = new URLSearchParams(location.search).has('demo')
 
-function sessionId() {
-  const now = Date.now()
-  if (!session || now - lastAt > idle) session = `${Math.floor(now / 1000)}${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`
-  lastAt = now
-  return session
-}
-
-export function track(eventName, props, { closing = false } = {}) {
-  if (!key) return
-  const body = JSON.stringify({
-    timestamp: new Date().toISOString(),
-    sessionId: sessionId(),
-    eventName,
-    systemProps: { locale: navigator.languages?.[0] ?? navigator.language, isDebug: debug, appVersion: '', sdkVersion: 'attendless-web@1' },
-    props,
-  })
-  void fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'App-Key': key }, body, credentials: 'omit', keepalive: closing }).catch(() => {})
+export function track(eventName, props) {
+  // Demo-mode rooms are marked, so that the dashboards can leave them out.
+  const data = demo ? { ...props, demo: true } : props
+  try { window.umami?.track(eventName, data) } catch {}
 }

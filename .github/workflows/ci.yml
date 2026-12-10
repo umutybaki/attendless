@@ -46,7 +46,7 @@ jobs:
       DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
       TURN_KEY_ID: ${{ secrets.TURN_KEY_ID }}
       TURN_KEY_API_TOKEN: ${{ secrets.TURN_KEY_API_TOKEN }}
-      ATTENDLESS_APTABASE_KEY: ${{ vars.APTABASE_APP_KEY }}
+      ANALYTICS_PROXY_SECRET: ${{ secrets.ANALYTICS_PROXY_SECRET }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v6

@@ -23,8 +23,10 @@ check(page.headers.get('strict-transport-security')?.includes('max-age='), 'Secu
 check(page.headers.get('permissions-policy')?.includes('camera=(self)'), 'Permissions-Policy must allow the camera')
 const config = await (await get('/config.js')).text()
 check(config.includes('"apiUrl":"/api"'), 'Frontend does not point at /api')
-const aptabaseKey = process.env.ATTENDLESS_APTABASE_KEY
-if (aptabaseKey) check(config.includes(JSON.stringify(aptabaseKey)), 'Frontend is missing the analytics key')
+// The tracker comes through the Worker; it is empty when the Worker has no analytics secret.
+const tracker = await get('/_a/s.js')
+check(tracker.headers.get('content-type')?.startsWith('text/javascript'), 'The analytics tracker is not JavaScript')
+if (process.env.ANALYTICS_PROXY_SECRET) check((await tracker.text()).includes('/api/send'), 'The Worker could not fetch the analytics tracker')
 await get('/vendor/jsQR.js')
 
 async function post(path, headers = {}) {

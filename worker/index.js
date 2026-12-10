@@ -1,10 +1,13 @@
+import { handleAnalytics, isAnalyticsPath } from '@frakta/analytics-proxy'
 import { Room } from './room.js'
+import { ANALYTICS_WEBSITE_ID } from './analytics.js'
 
 export { Room }
 
 // The Worker serves the static site (Cloudflare serves files in dist/ before
-// the Worker runs; only /api/* reaches this code) and routes the API to one
-// Durable Object per room code:
+// the Worker runs; only /api/* and /_a/* reach this code), forwards page views
+// and events under /_a/ to Umami (@frakta/analytics-proxy) and routes the API
+// to one Durable Object per room code:
 //
 //   POST /api/rooms                 -> { code, token }   create a room; you are its camera
 //   POST /api/rooms/:code/join      -> { token } | 404   join as a viewer
@@ -22,8 +25,11 @@ const room = (env, code) => env.ROOMS.get(env.ROOMS.idFromName(code), { location
 const local = (origin) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url)
+    // Without ANALYTICS_PROXY_SECRET, /_a/s.js is an empty script and nothing is sent.
+    if (isAnalyticsPath(url.pathname))
+      return handleAnalytics(request, env, { websiteIds: [ANALYTICS_WEBSITE_ID], cache: caches.default, waitUntil: (promise) => ctx.waitUntil(promise) })
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     // The site and API share an origin. Browsers send Origin with WebSockets
     // (which have no CORS) and POSTs; refuse other sites. Non-browser clients send none.

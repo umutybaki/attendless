@@ -1,6 +1,6 @@
 # Attendless
 
-Share a silent phone camera feed with viewers and open scanned QR links on any device. The frontend is plain HTML, CSS and browser JavaScript, with no React, Next.js, Tailwind, bundler or frontend server in production. The browser libraries are [jsQR](https://github.com/cozmo/jsQR) (reading codes), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (draws the demo slide's QR; only `?demo` loads it). The static build copies their pinned scripts and licenses locally, with no CDN dependency. Optional cookieless analytics go to [Aptabase](https://aptabase.com) (EU region) only when a key is configured.
+Share a silent phone camera feed with viewers and open scanned QR links on any device. The frontend is plain HTML, CSS and browser JavaScript, with no React, Next.js, Tailwind, bundler or frontend server in production. The browser libraries are [jsQR](https://github.com/cozmo/jsQR) (reading codes), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (draws the demo slide's QR; only `?demo` loads it). The static build copies their pinned scripts and licenses locally, with no CDN dependency. Page views and a few room events go, without cookies, to Frakta's [Umami](https://umami.is) through the site's own Worker (`/_a/*`, [`@frakta/analytics-proxy`](https://www.npmjs.com/package/@frakta/analytics-proxy)), only when the Worker has the analytics secret. They never carry room codes, tokens or links.
 
 The app is English only. Creating a room makes your device the camera; up to ten people can enter its six-digit code to watch. Codes are public, not private access control.
 
@@ -34,11 +34,11 @@ One Cloudflare Worker serves everything: the static files in `dist/` (served wit
 npm run deploy   # build, wrangler deploy, then a live smoke check
 ```
 
-Deployment needs a Cloudflare account and Wrangler authentication. The script accepts `DOMAIN_NAME` to add the custom domain and `www`; TURN and analytics are optional. Every merge to `main` deploys after the tests pass. See [the review](REVIEW.md) for costs; the repository does not contain the previously referenced deployment guide.
+Deployment needs a Cloudflare account and Wrangler authentication. The script accepts `DOMAIN_NAME` to add the custom domain and `www`; TURN and analytics are optional: the secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` turn on the TURN relay, and `ANALYTICS_PROXY_SECRET` (the value of `/etc/frakta/analytics/proxy_secret` on the analytics server) turns on analytics. Every merge to `main` deploys after the tests pass. See [the review](REVIEW.md) for costs; the repository does not contain the previously referenced deployment guide.
 
 ## Layout
 
-- `public/`: static frontend: English UI (`index.html`, `app.js`, `styles.css`), room transport (`room.js`), camera and scanner (`camera.js`, `qr-worker.js`), demo mode (`demo.js`), analytics (`analytics.js`), security headers (`_headers`).
+- `public/`: static frontend: English UI (`index.html`, `app.js`, `styles.css`), room transport (`room.js`), camera and scanner (`camera.js`, `qr-worker.js`), demo mode (`demo.js`), analytics events (`analytics.js`; the website ID is in `worker/analytics.js`), security headers (`_headers`).
 - `worker/`: the Worker (`index.js`), the room Durable Object (`room.js`), TURN credentials (`ice.js`) and architecture notes.
 - `wrangler.jsonc`: the Worker's configuration.
 - `scripts/`: static build, local server, deployment and deployed smoke check.
