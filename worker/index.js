@@ -27,9 +27,14 @@ const local = (origin) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(orig
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
-    // Without ANALYTICS_PROXY_SECRET, /_a/s.js is an empty script and nothing is sent.
-    if (isAnalyticsPath(url.pathname))
-      return handleAnalytics(request, env, { websiteIds: [ANALYTICS_WEBSITE_ID], cache: caches.default, waitUntil: (promise) => ctx.waitUntil(promise) })
+    if (isAnalyticsPath(url.pathname)) {
+      const { ANALYTICS_ORIGIN, FRAKTA_ANALYTICS_SECRET } = env
+      return handleAnalytics(request, { ANALYTICS_ORIGIN, FRAKTA_ANALYTICS_SECRET }, {
+        websiteIds: [ANALYTICS_WEBSITE_ID],
+        cache: caches.default,
+        waitUntil: (promise) => ctx.waitUntil(promise),
+      })
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     // The site and API share an origin. Browsers send Origin with WebSockets
     // (which have no CORS) and POSTs; refuse other sites. Non-browser clients send none.

@@ -2,8 +2,8 @@
 # Builds the static site, deploys the Worker (site + room API) to Cloudflare and
 # checks the live result. Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
 # (or `wrangler login` on your machine). Optional: DOMAIN_NAME (serves it and its
-# www), TURN_KEY_ID and TURN_KEY_API_TOKEN (TURN relay), ANALYTICS_PROXY_SECRET
-# (analytics through /_a/*). Secrets that are not set keep their deployed values.
+# www), TURN_KEY_ID and TURN_KEY_API_TOKEN (TURN relay).
+# TURN secrets that are not set keep their deployed values.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export ATTENDLESS_API_URL=/api
@@ -16,10 +16,9 @@ secrets=.build/secrets.json
 trap 'rm -f "$secrets"' EXIT
 # Written by Node from the environment, never echoed; deleted on exit. TURN needs both of its keys.
 (umask 077 && node -e '
-  const { TURN_KEY_ID, TURN_KEY_API_TOKEN, ANALYTICS_PROXY_SECRET } = process.env
+  const { TURN_KEY_ID, TURN_KEY_API_TOKEN } = process.env
   const secrets = {}
   if (TURN_KEY_ID && TURN_KEY_API_TOKEN) Object.assign(secrets, { TURN_KEY_ID, TURN_KEY_API_TOKEN })
-  if (ANALYTICS_PROXY_SECRET) secrets.ANALYTICS_PROXY_SECRET = ANALYTICS_PROXY_SECRET
   require("fs").writeFileSync(process.argv[1], JSON.stringify(secrets))' "$secrets")
 if [[ "$(cat "$secrets")" != "{}" ]]; then args+=(--secrets-file "$secrets"); fi
 

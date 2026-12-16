@@ -34,7 +34,7 @@ One Cloudflare Worker serves everything: the static files in `dist/` (served wit
 npm run deploy   # build, wrangler deploy, then a live smoke check
 ```
 
-Deployment needs a Cloudflare account and Wrangler authentication. The script accepts `DOMAIN_NAME` to add the custom domain and `www`; TURN and analytics are optional: the secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` turn on the TURN relay, and `ANALYTICS_PROXY_SECRET` (the value of `/etc/frakta/analytics/proxy_secret` on the analytics server) turns on analytics. Every merge to `main` deploys after the tests pass. See [the review](REVIEW.md) for costs; the repository does not contain the previously referenced deployment guide.
+Deployment needs a Cloudflare account and Wrangler authentication. The script accepts `DOMAIN_NAME` to add the custom domain and `www`. The secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` turn on the optional TURN relay. Every merge to `main` deploys after the tests pass. See [the review](REVIEW.md) for costs; the repository does not contain the previously referenced deployment guide.
 
 ## Layout
 

@@ -10,7 +10,10 @@ import { ANALYTICS_DOMAINS, ANALYTICS_WEBSITE_ID } from '../worker/analytics.js'
 
 // The Worker's /_a/* routes: @frakta/analytics-proxy has its own tests; these check how attendless wires it.
 const SECRET = 'a'.repeat(64)
-const configured = { ANALYTICS_ORIGIN: 'https://analytics.example.com', ANALYTICS_PROXY_SECRET: SECRET }
+const configured = {
+  ANALYTICS_ORIGIN: 'https://analytics.example.com',
+  FRAKTA_ANALYTICS_SECRET: { get: async () => SECRET },
+}
 const ctx = { waitUntil() {} }
 globalThis.caches ??= { default: { match: async () => undefined, put: async () => {} } }
 
@@ -27,11 +30,12 @@ function event(website) {
   }
 }
 
-test('without the analytics secret, the tracker is empty and events are refused', async () => {
-  const script = await call('/_a/s.js', {})
+test('a per-Worker secret alone leaves the tracker empty and events disabled', async () => {
+  const oldEnv = { ANALYTICS_ORIGIN: configured.ANALYTICS_ORIGIN, ANALYTICS_PROXY_SECRET: SECRET }
+  const script = await call('/_a/s.js', oldEnv)
   assert.equal(script.status, 200)
   assert.equal(await script.text(), '')
-  assert.equal((await call('/_a/api/send', {}, event(ANALYTICS_WEBSITE_ID))).status, 404)
+  assert.equal((await call('/_a/api/send', oldEnv, event(ANALYTICS_WEBSITE_ID))).status, 404)
 })
 
 test('with the secret, only events for attendless.app go to Umami', async (t) => {
