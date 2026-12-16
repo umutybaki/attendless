@@ -34,7 +34,23 @@ One Cloudflare Worker serves everything: the static files in `dist/` (served wit
 npm run deploy   # build, wrangler deploy, then a live smoke check
 ```
 
-Deployment needs a Cloudflare account and Wrangler authentication. The script accepts `DOMAIN_NAME` to add the custom domain and `www`; TURN and analytics are optional: the secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` turn on the TURN relay, and `ANALYTICS_PROXY_SECRET` (the value of `/etc/frakta/analytics/proxy_secret` on the analytics server) turns on analytics. Every merge to `main` deploys after the tests pass. See [the review](REVIEW.md) for costs; the repository does not contain the previously referenced deployment guide.
+Deployment needs a Cloudflare account and Wrangler authentication. The script accepts `DOMAIN_NAME` to add the custom domain and `www`. The secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` turn on the optional TURN relay. Every merge to `main` deploys after the tests pass. See [the review](REVIEW.md) for costs.
+
+### Check analytics after deployment
+
+1. Open the [Cloudflare dashboard](https://dash.cloudflare.com/), select Frakta's account and go to **Secrets Store**.
+   Confirm that **ANALYTICS_PROXY_SECRET** is listed with the **Workers** scope. This is the same entry Frakta and
+   Superquick use. [Frakta analytics setup](https://github.com/umutybaki/frakta/blob/main/ops/analytics/README.md#connect-a-website-to-analytics)
+2. Open **Workers & Pages → attendless → Deployments** and check that the latest deployment succeeded.
+3. Visit [Attendless](https://attendless.app) with your ad blocker paused. Open
+   [Umami](https://analytics.frakta.com.tr/websites), select **attendless.app → Realtime** and look for the visit.
+
+The Cloudflare API token used by GitHub Actions needs **Account Secrets Store Edit** to attach the shared secret.
+If the deploy reports an authorization error, ask your Cloudflare administrator to check that permission.
+[Cloudflare permissions guide](https://developers.cloudflare.com/secrets-store/access-control/#api-token-permissions)
+
+After verifying analytics, you can delete an old `ANALYTICS_PROXY_SECRET` from **Workers & Pages → attendless →
+Settings → Variables and Secrets** and from the GitHub **production** environment if it is still listed there.
 
 ## Layout
 

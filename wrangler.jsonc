@@ -10,9 +10,15 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/_a/*"]
   },
-  // Page views and events go to Frakta's Umami through /_a/* (worker/analytics.js). The secret
-  // ANALYTICS_PROXY_SECRET is uploaded by scripts/deploy.sh; without it, nothing is sent.
+  // Page views and events go to Frakta's Umami through /_a/*.
   "vars": { "ANALYTICS_ORIGIN": "https://analytics.frakta.com.tr" },
+  "secrets_store_secrets": [
+    {
+      "binding": "FRAKTA_ANALYTICS_SECRET",
+      "store_id": "4877c5ef23494d8f9a03d348be5f0b58",
+      "secret_name": "ANALYTICS_PROXY_SECRET"
+    }
+  ],
   // One Durable Object per room code. SQLite-backed classes are the ones the free plan allows.
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
@@ -27,6 +33,5 @@
   // domain (DOMAIN_NAME) and www, whose DNS records and certificate Cloudflare manages.
   "workers_dev": true,
   "observability": { "enabled": true, "head_sampling_rate": 0.1 }
-  // Secrets, uploaded by scripts/deploy.sh when set: TURN_KEY_ID and TURN_KEY_API_TOKEN (TURN),
-  // ANALYTICS_PROXY_SECRET (analytics).
+  // Secrets uploaded by scripts/deploy.sh when set: TURN_KEY_ID and TURN_KEY_API_TOKEN.
 }
